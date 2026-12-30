@@ -80,11 +80,12 @@ if (sessionStorage.getItem('logado') !== 'true') {
 
             <div class="speed-grid">
                 <div class="speed-box"><label>Início</label><select id="conf-v1" onchange="atualizarPresetManual()"><option value="0.2">0.2x</option><option value="0.5">0.5x</option><option value="1.0" selected>1.0x</option><option value="2.0">2.0x</option><option value="4.0">4.0x</option></select></div>
-                <div class="speed-box"><label>Meio</label><select id="conf-v2" onchange="atualizarPresetManual()"><option value="0.2">0.2x</option><option value="0.5">0.5x</option><option value="1.0" selected>1.0x</option><option value="2.0">2.0x</option><option value="4.0">4.0x</option></select></div>
+                <div class="speed-box"><label>Meio</label><select id="conf-v2" onchange="atualizarPresetManual()"><option value="0.2">0.2x</option><option value="0.3">0.3x</option><option value="0.5">0.5x</option><option value="1.0" selected>1.0x</option><option value="2.0">2.0x</option><option value="4.0">4.0x</option></select></div>
                 <div class="speed-box"><label>Fim</label><select id="conf-v3" onchange="atualizarPresetManual()"><option value="0.2">0.2x</option><option value="0.5">0.5x</option><option value="1.0" selected>1.0x</option><option value="2.0">2.0x</option><option value="4.0">4.0x</option></select></div>
             </div>
 
             <div id="speed-preview" class="speed-preview" title="Gravação dividida em 3 partes"></div>
+            <p id="duration-preview" class="info-efeito" aria-live="polite"></p>
 
             <div class="reverso-container">
                 <input type="checkbox" id="conf-reverso" onchange="atualizarPresetManual()">
@@ -345,6 +346,7 @@ if (sessionStorage.getItem('logado') !== 'true') {
             const targetBtn = document.getElementById('time-' + val);
             if(targetBtn) targetBtn.classList.add('active');
         }
+        atualizarPreviewVelocidade();
     }
 
     async function subirArquivo(input, tipo) {
@@ -501,6 +503,11 @@ if (sessionStorage.getItem('logado') !== 'true') {
         const v = ['conf-v1', 'conf-v2', 'conf-v3'].map(i => parseFloat(document.getElementById(i).value) || 1);
         const rev = document.getElementById('conf-reverso').checked;
         el.innerHTML = v.map(s => '<div class="sp-seg" style="--s:' + Math.min(s / 2, 1) + '"><b>' + s + 'x</b></div>').join('') + (rev ? '<div class="sp-seg sp-rev"><b>↺ reverso</b></div>' : '');
+        const seconds = parseInt(document.getElementById('conf-tempo').value, 10) || 10;
+        const ida = seconds * v.reduce((sum, speed) => sum + 1 / Math.max(speed, 0.1), 0) / 3;
+        const total = ida * (rev ? 2 : 1);
+        const estimate = document.getElementById('duration-preview');
+        if (estimate) estimate.textContent = 'Gravação: ' + seconds + 's · vídeo final estimado: ' + Math.round(total) + 's' + (rev ? ' (ida e volta)' : '') + '.';
     }
     document.addEventListener('change', atualizarPreviewVelocidade);
     window.addEventListener('load', atualizarPreviewVelocidade);
