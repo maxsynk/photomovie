@@ -36,6 +36,29 @@ if (sessionStorage.getItem('logado') !== 'true') {
 <!-- ▲▲▲ [FIM] TRAVA DE ACESSO ▲▲▲ -->
 <link rel="stylesheet" href="app.css">
 <script src="pwa.js" defer></script>
+<style>
+    .manual-controls { margin-top: 14px; border: 1px solid var(--glass-border); border-radius: var(--r-sm); background: rgba(0,0,0,.24); overflow: hidden; }
+    .manual-controls summary { min-height: 48px; padding: 0 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; color: #fff; font-size: 12px; font-weight: 800; letter-spacing: .06em; cursor: pointer; list-style: none; }
+    .manual-controls summary::-webkit-details-marker { display: none; }
+    .manual-controls summary::after { content: '+'; color: var(--p3); font-size: 20px; }
+    .manual-controls[open] summary::after { content: '−'; }
+    .manual-controls summary small { margin-left: auto; color: var(--mut); font-size: 10px; font-weight: 500; letter-spacing: 0; }
+    .manual-controls-inner { padding: 0 12px 12px; }
+    .media-intro { margin: -4px 0 14px; color: var(--mut); font-size: 13px; line-height: 1.5; }
+    .media-card { padding: 15px; border: 1px solid var(--glass-border); border-radius: var(--r); background: rgba(0,0,0,.25); }
+    .media-card + .media-card { margin-top: 12px; }
+    .media-card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+    .media-icon { width: 42px; height: 42px; display: grid; place-items: center; flex: none; border-radius: 12px; background: var(--p-glass); font-size: 21px; }
+    .media-card-head h4 { margin: 0 0 3px; color: #fff; font-size: 14px; }
+    .media-card-head p { margin: 0; color: var(--mut); font-size: 11px; }
+    .media-status { margin-left: auto; padding: 5px 8px; border: 1px solid var(--glass-border); border-radius: 999px; color: var(--mut); font-size: 9px; font-weight: 800; white-space: nowrap; }
+    .media-upload-btn { width: 100%; min-height: 44px; border: 1px solid var(--glass-border-2); border-radius: var(--r-sm); background: var(--surface-2); color: #fff; font: 800 12px var(--ui); cursor: pointer; }
+    .media-card audio { width: 100%; margin: 0 0 12px; }
+    .media-label { display: block; margin: 12px 0 7px; color: var(--mut); font-size: 10px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+    .media-card .vol-box { margin-top: 12px; }
+    .media-note { margin: 10px 0 0; color: var(--mut); font-size: 11px; line-height: 1.45; }
+    .media-card #frame-preview { display: none; max-height: 230px; margin: 12px auto 0; border-radius: 10px; }
+</style>
 </head>
 <body class="pg-config">
 
@@ -78,19 +101,23 @@ if (sessionStorage.getItem('logado') !== 'true') {
 
             <div id="preset-indicator" class="preset-indicator normal">Normal</div>
 
-            <div class="speed-grid">
-                <div class="speed-box"><label>Início</label><select id="conf-v1" onchange="atualizarPresetManual()"><option value="0.2">0.2x</option><option value="0.5">0.5x</option><option value="1.0" selected>1.0x</option><option value="2.0">2.0x</option><option value="4.0">4.0x</option></select></div>
-                <div class="speed-box"><label>Meio</label><select id="conf-v2" onchange="atualizarPresetManual()"><option value="0.2">0.2x</option><option value="0.3">0.3x</option><option value="0.5">0.5x</option><option value="1.0" selected>1.0x</option><option value="2.0">2.0x</option><option value="4.0">4.0x</option></select></div>
-                <div class="speed-box"><label>Fim</label><select id="conf-v3" onchange="atualizarPresetManual()"><option value="0.2">0.2x</option><option value="0.5">0.5x</option><option value="1.0" selected>1.0x</option><option value="2.0">2.0x</option><option value="4.0">4.0x</option></select></div>
-            </div>
-
             <div id="speed-preview" class="speed-preview" title="Gravação dividida em 3 partes"></div>
             <p id="duration-preview" class="info-efeito" aria-live="polite"></p>
 
-            <div class="reverso-container">
-                <input type="checkbox" id="conf-reverso" onchange="atualizarPresetManual()">
-                <label for="conf-reverso">🔄 Ativar Efeito Reverso (vídeo toca ao contrário)</label>
-            </div>
+            <details id="manual-controls" class="manual-controls">
+                <summary><span>⚙️ AJUSTES MANUAIS</span><small>velocidades e reverso</small></summary>
+                <div class="manual-controls-inner">
+                    <div class="speed-grid">
+                        <div class="speed-box"><label>Início</label><select id="conf-v1" onchange="atualizarPresetManual()"><option value="0.2">0.2x</option><option value="0.5">0.5x</option><option value="1.0" selected>1.0x</option><option value="2.0">2.0x</option><option value="4.0">4.0x</option></select></div>
+                        <div class="speed-box"><label>Meio</label><select id="conf-v2" onchange="atualizarPresetManual()"><option value="0.2">0.2x</option><option value="0.3">0.3x</option><option value="0.5">0.5x</option><option value="1.0" selected>1.0x</option><option value="2.0">2.0x</option><option value="4.0">4.0x</option></select></div>
+                        <div class="speed-box"><label>Fim</label><select id="conf-v3" onchange="atualizarPresetManual()"><option value="0.2">0.2x</option><option value="0.5">0.5x</option><option value="1.0" selected>1.0x</option><option value="2.0">2.0x</option><option value="4.0">4.0x</option></select></div>
+                    </div>
+                    <div class="reverso-container">
+                        <input type="checkbox" id="conf-reverso" onchange="atualizarPresetManual()">
+                        <label for="conf-reverso">🔄 Ativar efeito reverso</label>
+                    </div>
+                </div>
+            </details>
 
             <div class="info-efeito" id="info-efeito">
                 💡 <strong>Dica:</strong> Velocidades diferentes criam efeitos dinâmicos. 
@@ -99,48 +126,48 @@ if (sessionStorage.getItem('logado') !== 'true') {
         </div>
 
         <div class="section">
-            <h3>4. Estética</h3>
-            <div class="action-box solid" onclick="toggleModal('music-modal', true)">
-                <span class="ab-title" id="music-status-text">🎵 CONFIGURAR MÚSICA</span>
-                <small class="ab-sub" id="music-filename-display"></small>
+            <h3>4. Música e moldura</h3>
+            <p class="media-intro">Escolha a trilha e a arte que vão acompanhar os vídeos deste evento.</p>
+
+            <div class="media-card">
+                <div class="media-card-head">
+                    <div class="media-icon" aria-hidden="true">🎵</div>
+                    <div><h4>Música de fundo</h4><p id="music-filename-display">Nenhuma música selecionada</p></div>
+                    <span class="media-status" id="music-status-text">OPCIONAL</span>
+                </div>
+                <audio id="audio-player" controls style="display:none"></audio>
+                <button class="media-upload-btn" type="button" onclick="document.getElementById('file-musica').click()"><span id="music-file-label">ESCOLHER MÚSICA (MP3)</span></button>
+                <input type="file" id="file-musica" accept="audio/mpeg,audio/mp3" style="display:none" onchange="subirArquivo(this, 'MUSICA')">
+                <div id="music-controls">
+                    <label class="media-label">Começar a música em</label>
+                    <div class="trim-container">
+                        <input type="number" id="trim-min" class="trim-input" aria-label="Minutos" placeholder="00" min="0" value="0" oninput="sincronizarPlayer()">
+                        <span>:</span>
+                        <input type="number" id="trim-sec" class="trim-input" aria-label="Segundos" placeholder="00" min="0" max="59" value="0" oninput="sincronizarPlayer()">
+                        <button type="button" class="pbtn" onclick="marcarTempoAtual()">MARCAR</button>
+                    </div>
+                    <div class="vol-box"><label><input type="checkbox" id="conf-musica-loop-vol" checked> Fade de volume automático</label></div>
+                </div>
             </div>
-            
-            <div class="action-box" id="btn-moldura-box" onclick="document.getElementById('file-moldura').click()">
-                <span class="ab-title" id="upload-label">📸 UPAR MOLDURA (PNG)</span>
+
+            <div class="media-card">
+                <div class="media-card-head">
+                    <div class="media-icon" aria-hidden="true">🖼️</div>
+                    <div><h4>Moldura do vídeo</h4><p>PNG transparente, proporção vertical 9:16</p></div>
+                    <span class="media-status" id="frame-status">OPCIONAL</span>
+                </div>
+                <button class="media-upload-btn" type="button" onclick="document.getElementById('file-moldura').click()"><span id="upload-label">ESCOLHER MOLDURA (PNG)</span></button>
                 <input type="file" id="file-moldura" accept="image/png" style="display:none" onchange="subirArquivo(this, 'MOLDURA')">
+                <img id="frame-preview" alt="Prévia da moldura do vídeo">
+                <p class="media-note">A moldura aparece sobre o vídeo. Use transparência no centro para manter as pessoas visíveis.</p>
             </div>
             <input type="hidden" id="conf-moldura-url">
             <input type="hidden" id="conf-musica-url">
             <input type="hidden" id="conf-musica-name">
-            <center><img id="frame-preview"></center>
         </div>
 
         <button class="btn-save-main" onclick="salvarConfig()">SALVAR EVENTO</button>
         <a class="back-link" href="index.html">Voltar</a>
-    </div>
-
-    <div id="music-modal" class="modal">
-        <div class="modal-content">
-            <h4>Studio musical</h4>
-            <div class="action-box" onclick="document.getElementById('file-musica').click()">
-                <span class="ab-title" id="music-file-label">📤 UPAR MP3</span>
-                <input type="file" id="file-musica" accept="audio/mpeg, audio/mp3" style="display:none" onchange="subirArquivo(this, 'MUSICA')">
-            </div>
-            <div id="music-controls">
-                <audio id="audio-player" controls style="display: none;"></audio>
-                <label>INICIAR MÚSICA EM (MM:SS):</label>
-                <div class="trim-container">
-                    <input type="number" id="trim-min" class="trim-input" placeholder="00" min="0" value="0" oninput="sincronizarPlayer()">
-                    <span>:</span>
-                    <input type="number" id="trim-sec" class="trim-input" placeholder="00" min="0" max="59" value="0" oninput="sincronizarPlayer()">
-                    <button type="button" class="pbtn" onclick="marcarTempoAtual()">MARCAR</button>
-                </div>
-                <div class="vol-box">
-                    <label><input type="checkbox" id="conf-musica-loop-vol" checked> Volume dinâmico (fade)</label>
-                </div>
-            </div>
-            <button class="btn-save-main" onclick="fecharModalMusica()">CONCLUIR</button>
-        </div>
     </div>
 
     <div class="version-badge">v2.0.0</div>
@@ -258,6 +285,7 @@ if (sessionStorage.getItem('logado') !== 'true') {
                 document.getElementById('frame-preview').src = streamUrl;
                 document.getElementById('frame-preview').style.display = "block";
                 document.getElementById('upload-label').innerText = "📸 MOLDURA OK";
+                document.getElementById('frame-status').innerText = "CONFIGURADA";
             }
             
             document.getElementById('titulo-pagina').innerText = "EDITAR EVENTO";
@@ -267,6 +295,8 @@ if (sessionStorage.getItem('logado') !== 'true') {
 
         const presetInicial = document.getElementById('conf-preset').value;
         atualizarIndicadorPreset(presetInicial);
+        sincronizarAjustesManuais();
+        atualizarPreviewVelocidade();
         console.log("🎬 Preset inicial:", presetInicial);
     };
 
@@ -289,6 +319,7 @@ if (sessionStorage.getItem('logado') !== 'true') {
     function atualizarPresetUI() {
         const p = document.getElementById('conf-preset').value;
         atualizarIndicadorPreset(p);
+        sincronizarAjustesManuais();
         
         if (p === 'vizz-classic') { 
             setV("2.0", "0.3", "2.0", false);
@@ -318,6 +349,14 @@ if (sessionStorage.getItem('logado') !== 'true') {
             atualizarIndicadorPreset('custom');
             document.getElementById('info-efeito').innerHTML = '🎛️ <strong>Customizado:</strong> Configuração manual ativada!';
         }
+        sincronizarAjustesManuais();
+        atualizarPreviewVelocidade();
+    }
+
+    function sincronizarAjustesManuais() {
+        const details = document.getElementById('manual-controls');
+        const preset = document.getElementById('conf-preset').value;
+        if (details) details.open = preset === 'custom';
     }
     
     function setV(a,b,c,r){ 
@@ -364,6 +403,8 @@ if (sessionStorage.getItem('logado') !== 'true') {
         }
         const label = tipo === 'MOLDURA' ? document.getElementById('upload-label') : document.getElementById('music-file-label');
         label.innerText = "⏳ ENVIANDO...";
+        if (tipo === 'MUSICA') document.getElementById('music-status-text').innerText = 'ENVIANDO';
+        if (tipo === 'MOLDURA') document.getElementById('frame-status').innerText = 'ENVIANDO';
 
         const formData = new FormData();
         formData.append("file", file);
@@ -380,16 +421,21 @@ if (sessionStorage.getItem('logado') !== 'true') {
                 document.getElementById('frame-preview').src = `${WORKER_URL}/stream?id=${pathRelativo}&t=${Date.now()}`;
                 document.getElementById('frame-preview').style.display = "block";
                 label.innerText = "📸 MOLDURA OK";
+                document.getElementById('frame-status').innerText = 'CONFIGURADA';
             } else {
                 document.getElementById('conf-musica-url').value = pathRelativo;
                 document.getElementById('conf-musica-name').value = file.name;
                 document.getElementById('music-filename-display').innerText = file.name;
-                label.innerText = "✅ " + file.name;
+                document.getElementById('music-status-text').innerText = 'CONFIGURADA';
+                label.innerText = "TROCAR MÚSICA";
                 player.src = URL.createObjectURL(file);
+                player.style.display = "block";
             }
         } catch (e) { 
             alert("Erro no upload."); 
             label.innerText = "ERRO"; 
+            if (tipo === 'MUSICA') document.getElementById('music-status-text').innerText = 'FALHA NO ENVIO';
+            if (tipo === 'MOLDURA') document.getElementById('frame-status').innerText = 'FALHA NO ENVIO';
         }
     }
 
