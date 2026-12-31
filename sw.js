@@ -2,12 +2,11 @@
    Para forçar todo mundo a baixar uma versão nova, troque o número em VERSAO. */
 
 // ▼▼▼ [INÍCIO] CONFIGURAÇÃO ▼▼▼
-const VERSAO = 'pm-v11.1.7';
+const VERSAO = 'pm-v11.1.8';
 const ARQUIVOS = [
   './', 'index.html', 'config_evento.html', 'galeria_admin.html', 'camera.html', 'galeria.html', 'download.html',
   'app.css', 'pwa.js', 'manifest.json',
-  'icons/photo-movie-brand-v2.png', 'icons/photo-movie-180-v2.png', 'icons/photo-movie-192-v2.png',
-  'icons/photo-movie-512-v2.png', 'icons/photo-movie-maskable-512-v2.png'
+  'photo-movie-capa-recortada.png', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'maskable-512.png'
 ];
 const EXTERNOS = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdnjs.cloudflare.com'];
 // ▲▲▲ [FIM] CONFIGURAÇÃO ▲▲▲
@@ -64,7 +63,7 @@ self.addEventListener('fetch', e => {
     if (EXTERNOS.includes(url.hostname)) e.respondWith(guardadoEAtualiza(req));
     return;
   }
-  if (/\/(icons|splash)\//.test(url.pathname)) { e.respondWith(cachePrimeiro(req)); return; }
+  if (/\/(icons|splash)\//.test(url.pathname) || /\/(icon-\d+|maskable-512|photo-movie-capa-recortada)\.png$/.test(url.pathname)) { e.respondWith(cachePrimeiro(req)); return; }
   e.respondWith(redePrimeiro(req));
 });
 // ▲▲▲ [FIM] BUSCA DE ARQUIVOS ▲▲▲
