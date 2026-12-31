@@ -40,6 +40,14 @@ if (sessionStorage.getItem('logado') !== 'true') {
             <div class="btn-top muted" id="btn-mic">🔇</div>
         </div>
 
+        <section class="camera-source-panel" aria-label="Dispositivo da webcam" hidden>
+            <label class="webcam-picker" id="webcam-picker" hidden>
+                <span>WEBCAM · DISPOSITIVO</span>
+                <select id="webcam-device" aria-label="Selecionar webcam"></select>
+            </label>
+            <div class="camera-source-status" id="camera-source-status"></div>
+        </section>
+
         <video id="preview" autoplay playsinline></video>
         
         <!-- Botões de controle -->
@@ -73,6 +81,8 @@ if (sessionStorage.getItem('logado') !== 'true') {
     const molduraImg = new Image();
     let stream, recorder, chunks = [];
     let isFrontCamera = false, isRecording = false;
+    let cameraSourceMode = 'phone', webcamDevices = [], selectedWebcamId = '', isWebcamMirrored = false;
+    let cameraFraming = 'original', captureCrop = null;
     let isMicActive = false;
     let animationId = null;
     let countdownTimer = null, semEvento = false, audioCtx = null;
@@ -108,39 +118,114 @@ if (sessionStorage.getItem('logado') !== 'true') {
         }, 1000);
     }
 
-    async function initCamera() {
-        if (stream) stream.getTracks().forEach(t => t.stop());
+    async function initCamera(silentFailure = false) {
         try {
-            stream = await navigator.mediaDevices.getUserMedia({
-                video: { 
-                    facingMode: isFrontCamera ? "user" : "environment", 
-                    width: { ideal: 1920 },
-                    height: { ideal: 1080 }
-                },
+            const portrait = cameraSourceMode === 'webcam' && cameraFraming === 'portrait';
+            const videoConstraints = cameraSourceMode === 'webcam'
+                ? { ...(selectedWebcamId ? { deviceId: { exact: selectedWebcamId } } : {}),
+                    width: { ideal: portrait ? 3840 : 1920 }, height: { ideal: portrait ? 2160 : 1080 }, frameRate: { ideal: 30 } }
+                : { facingMode: isFrontCamera ? "user" : "environment", width: { ideal: 1920 }, height: { ideal: 1080 } };
+            const nextStream = await navigator.mediaDevices.getUserMedia({
+                video: videoConstraints,
                 audio: isMicActive
             });
-            video.srcObject = stream;
+            const previousStream = stream;
+            stream = nextStream;
+            if (cameraSourceMode === 'webcam' && !selectedWebcamId) {
+                selectedWebcamId = nextStream.getVideoTracks()[0]?.getSettings().deviceId || '';
+            }
+            video.onloadedmetadata = ajustarFormatoCaptura;
+            video.srcObject = nextStream;
+            if (previousStream) previousStream.getTracks().forEach(t => t.stop());
+            const cameraError = document.getElementById('cam-erro');
+            if (cameraError) cameraError.remove();
             
-            // Aplica espelhamento apenas para câmera frontal
-            if (isFrontCamera) {
+            if (cameraSourceMode === 'phone' ? isFrontCamera : isWebcamMirrored) {
                 video.style.transform = 'scaleX(-1)';
             } else {
                 video.style.transform = 'none';
             }
             
-            video.onloadedmetadata = () => {
-                canvas.width = video.videoWidth;
-                canvas.height = video.videoHeight;
-            };
+            atualizarStatusOrigem();
+            return true;
         } catch (err) {
-            if (!(err.name === 'NotAllowedError' && isMicActive)) mostrarErroCamera(err);
+            console.error('Falha ao abrir câmera:', err);
+            if (!silentFailure && !(err.name === 'NotAllowedError' && isMicActive)) mostrarErroCamera(err);
             if(err.name === 'NotAllowedError' && isMicActive) {
                 alert("Permissão de microfone negada.");
                 isMicActive = false;
                 document.getElementById('btn-mic').classList.add('muted');
                 document.getElementById('btn-mic').innerText = "🔇";
             }
+            return false;
         }
+    }
+
+    function ajustarFormatoCaptura() {
+        const w = video.videoWidth, h = video.videoHeight;
+        if (!w || !h) return;
+        const portrait = cameraSourceMode === 'webcam' && cameraFraming === 'portrait';
+        document.getElementById('app').classList.toggle('portrait-mode', portrait);
+        captureCrop = null;
+        if (portrait) {
+            const ratio = 9 / 16;
+            let sw = w, sh = h;
+            if (w / h > ratio) sw = h * ratio;
+            else sh = w / ratio;
+            captureCrop = { x: (w - sw) / 2, y: (h - sh) / 2, w: sw, h: sh };
+            canvas.width = Math.max(2, Math.round(sw / 2) * 2);
+            canvas.height = Math.max(2, Math.round(sh / 2) * 2);
+        } else {
+            canvas.width = w;
+            canvas.height = h;
+        }
+        atualizarStatusOrigem();
+    }
+
+    async function atualizarWebcams() {
+        try {
+            webcamDevices = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
+            const select = document.getElementById('webcam-device');
+            const oldId = selectedWebcamId;
+            select.replaceChildren();
+            webcamDevices.forEach((device, index) => {
+                const option = document.createElement('option');
+                option.value = device.deviceId;
+                option.textContent = device.label || `Câmera ${index + 1}`;
+                select.appendChild(option);
+            });
+            if (webcamDevices.some(d => d.deviceId === oldId)) select.value = oldId;
+            else if (webcamDevices.length) { selectedWebcamId = webcamDevices[0].deviceId; select.value = selectedWebcamId; }
+            return webcamDevices.length;
+        } catch (err) { console.warn('Não foi possível listar câmeras:', err); return 0; }
+    }
+
+    function atualizarStatusOrigem() {
+        const status = document.getElementById('camera-source-status');
+        if (cameraSourceMode === 'phone') {
+            status.textContent = `Celular · ${isFrontCamera ? 'frontal' : 'traseira'}`;
+            document.getElementById('btn-switch').textContent = '🔄';
+            document.getElementById('btn-switch').title = 'Alternar câmera frontal/traseira';
+        } else {
+            const formato = captureCrop ? ` · Vertical ${canvas.width} × ${canvas.height}` : '';
+            status.textContent = (isWebcamMirrored ? 'Webcam espelhada' : 'Webcam normal') + formato;
+            document.getElementById('btn-switch').textContent = '↔';
+            document.getElementById('btn-switch').title = 'Espelhar webcam';
+        }
+        document.getElementById('webcam-picker').hidden = false;
+        document.querySelector('.camera-source-panel').hidden = cameraSourceMode !== 'webcam';
+    }
+
+    async function escolherWebcam(deviceId) {
+        if (!deviceId || isRecording) return;
+        const oldId = selectedWebcamId;
+        selectedWebcamId = deviceId;
+        if (!await initCamera(true)) {
+            selectedWebcamId = oldId;
+            document.getElementById('webcam-device').value = oldId;
+            atualizarStatusOrigem();
+            alert('Não foi possível abrir essa webcam. A câmera anterior continua ativa.');
+        } else salvarPreferenciaWebcam();
     }
 
     async function toggleMicrofone() {
@@ -160,9 +245,34 @@ if (sessionStorage.getItem('logado') !== 'true') {
 
     function switchCamera() { 
         if (!isRecording) { 
+            if (cameraSourceMode === 'webcam') {
+                isWebcamMirrored = !isWebcamMirrored;
+                video.style.transform = isWebcamMirrored ? 'scaleX(-1)' : 'none';
+                atualizarStatusOrigem();
+                salvarPreferenciaWebcam();
+                return;
+            }
             isFrontCamera = !isFrontCamera; 
             initCamera(); 
         } 
+    }
+
+    function salvarPreferenciaWebcam() {
+        try {
+            const config = JSON.parse(localStorage.getItem('config_atual') || 'null');
+            if (!config) return;
+            config.webcamMirrored = isWebcamMirrored;
+            if (selectedWebcamId) config.webcamDeviceId = selectedWebcamId;
+            localStorage.setItem('config_atual', JSON.stringify(config));
+            if (config.id) {
+                const prefs = JSON.parse(localStorage.getItem('photomovie_camera_settings') || '{}');
+                prefs[config.id] = {
+                    cameraSource: config.cameraSource || 'webcam', cameraFraming: config.cameraFraming || 'original',
+                    webcamMirrored: config.webcamMirrored, webcamDeviceId: config.webcamDeviceId || ''
+                };
+                localStorage.setItem('photomovie_camera_settings', JSON.stringify(prefs));
+            }
+        } catch (e) {}
     }
     
     function closeCamera() {
@@ -227,6 +337,8 @@ if (sessionStorage.getItem('logado') !== 'true') {
             e.stopPropagation();
             toggleMicrofone();
         });
+
+        document.getElementById('webcam-device').addEventListener('change', e => escolherWebcam(e.target.value));
     }
 
     window.onload = () => {
@@ -236,7 +348,7 @@ if (sessionStorage.getItem('logado') !== 'true') {
         // Bloquear gestos de navegação
         document.addEventListener('touchmove', function(e) {
             // Verificar se o toque começou em um botão
-            if (e.target.closest('.btn') || e.target.closest('.btn-top')) {
+            if (e.target.closest('.btn') || e.target.closest('.btn-top') || e.target.closest('.camera-source-panel')) {
                 return;
             }
             e.preventDefault();
@@ -264,6 +376,11 @@ if (sessionStorage.getItem('logado') !== 'true') {
         
         const config = JSON.parse(localStorage.getItem('config_atual'));
         if (config) {
+            cameraSourceMode = config.cameraSource === 'webcam' ? 'webcam' : 'phone';
+            cameraFraming = cameraSourceMode === 'webcam' && config.cameraFraming === 'portrait' ? 'portrait' : 'original';
+            isWebcamMirrored = config.webcamMirrored === true;
+            selectedWebcamId = config.webcamDeviceId || '';
+            atualizarStatusOrigem();
             let path = config.molduraUrl || config.moldura;
             if (path) {
                 const cleanId = path.includes('id=') ? path.split('id=')[1] : path;
@@ -285,7 +402,13 @@ if (sessionStorage.getItem('logado') !== 'true') {
         window.addEventListener('online', processarFila);
         window.addEventListener('pagehide', () => { if (stream) stream.getTracks().forEach(t => t.stop()); });
         atualizarFila(); processarFila();
-        initCamera();
+        initCamera().then(async ok => {
+            if (cameraSourceMode === 'webcam') {
+                const count = await atualizarWebcams();
+                if (!ok && count) await initCamera();
+                salvarPreferenciaWebcam();
+            }
+        });
     };
 
     function bip(freq, ms) {
@@ -345,13 +468,17 @@ if (sessionStorage.getItem('logado') !== 'true') {
             
             ctx.save();
             
-            // Se for câmera frontal, espelha o canvas
-            if (isFrontCamera) {
+            const shouldMirror = cameraSourceMode === 'phone' ? isFrontCamera : isWebcamMirrored;
+            if (shouldMirror) {
                 ctx.translate(canvas.width, 0);
                 ctx.scale(-1, 1);
             }
             
-            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            if (captureCrop) {
+                ctx.drawImage(video, captureCrop.x, captureCrop.y, captureCrop.w, captureCrop.h, 0, 0, canvas.width, canvas.height);
+            } else {
+                ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            }
             ctx.restore();
             
             animationId = requestAnimationFrame(renderLoop);
@@ -372,7 +499,7 @@ if (sessionStorage.getItem('logado') !== 'true') {
 
         recorder = new MediaRecorder(finalStream, { 
             mimeType: selectedMime, 
-            videoBitsPerSecond: 4000000
+            videoBitsPerSecond: captureCrop ? Math.min(16000000, Math.max(4000000, canvas.width * canvas.height * 6)) : 4000000
         });
         
         recorder.ondataavailable = e => { if(e.data.size > 0) chunks.push(e.data); };

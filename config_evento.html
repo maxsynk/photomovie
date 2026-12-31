@@ -166,6 +166,24 @@ if (sessionStorage.getItem('logado') !== 'true') {
             <input type="hidden" id="conf-musica-name">
         </div>
 
+        <div class="section">
+            <h3>5. Câmera</h3>
+            <label for="conf-camera-source">ORIGEM DA CÂMERA</label>
+            <select id="conf-camera-source" onchange="atualizarFormatoWebcam()">
+                <option value="phone">Celular — frontal/traseira</option>
+                <option value="webcam">Webcam — computador</option>
+            </select>
+            <div id="webcam-format-options" hidden>
+                <label for="conf-camera-framing">FORMATO DA WEBCAM</label>
+                <select id="conf-camera-framing">
+                    <option value="portrait">Vertical 9:16 — recortar laterais</option>
+                    <option value="original">Original da câmera</option>
+                </select>
+                <p class="media-note">No formato vertical, as pessoas ficam em pé e as laterais são cortadas. A definição depende da resolução da webcam.</p>
+            </div>
+            <p class="media-note">A webcam usa a câmera selecionada na tela de gravação. O botão de troca permite espelhar a imagem.</p>
+        </div>
+
         <button class="btn-save-main" onclick="salvarConfig()">SALVAR EVENTO</button>
         <a class="back-link" href="index.html">Voltar</a>
     </div>
@@ -175,6 +193,10 @@ if (sessionStorage.getItem('logado') !== 'true') {
 <script>
     const WORKER_URL = "https://photomovie.maxprimefotovideo.workers.dev";
     const player = document.getElementById('audio-player');
+
+    function atualizarFormatoWebcam() {
+        document.getElementById('webcam-format-options').hidden = document.getElementById('conf-camera-source').value !== 'webcam';
+    }
 
     function sanitizarPasta(texto) {
         if (!texto) return "";
@@ -211,6 +233,17 @@ if (sessionStorage.getItem('logado') !== 'true') {
             document.getElementById('conf-id').value = ev.id || sanitizarPasta(ev.nome);
             document.getElementById('conf-nome').value = ev.nome || "";
             document.getElementById('conf-data').value = ev.data || "";
+            let cameraSourceSalva = ev.cameraSource, cameraFramingSalvo = ev.cameraFraming;
+            try {
+                const prefs = (JSON.parse(localStorage.getItem('photomovie_camera_settings') || '{}'))[ev.id] || {};
+                cameraSourceSalva = prefs.cameraSource || cameraSourceSalva;
+                cameraFramingSalvo = prefs.cameraFraming || cameraFramingSalvo;
+                const ativa = JSON.parse(localStorage.getItem('config_atual') || 'null');
+                if (!cameraSourceSalva && ativa && (ativa.id === ev.id || ativa.id_fixo === ev.id)) cameraSourceSalva = ativa.cameraSource;
+            } catch (e) {}
+            document.getElementById('conf-camera-source').value = cameraSourceSalva === 'webcam' ? 'webcam' : 'phone';
+            document.getElementById('conf-camera-framing').value = cameraFramingSalvo === 'original' ? 'original' : 'portrait';
+            atualizarFormatoWebcam();
             
             // 🔥 NOVO: Recuperar efeitosVideo (campo separado)
             if(ev.efeitosVideo && String(ev.efeitosVideo).includes('|')) {
@@ -490,8 +523,19 @@ if (sessionStorage.getItem('logado') !== 'true') {
             musicaName: document.getElementById('conf-musica-name').value,
             musicaTrim: String(trimMusica),      // 🔥 SÓ o trim da música
             efeitosVideo: efeitosVideo,           // 🔥 NOVO: efeitos separados
+            cameraSource: document.getElementById('conf-camera-source').value,
+            cameraFraming: document.getElementById('conf-camera-source').value === 'webcam'
+                ? document.getElementById('conf-camera-framing').value : 'original',
             musicaLoopVol: document.getElementById('conf-musica-loop-vol').checked
         };
+
+        let cameraSettings = {};
+        try {
+            cameraSettings = JSON.parse(localStorage.getItem('photomovie_camera_settings') || '{}');
+            const anterior = cameraSettings[idEventoValido] || {};
+            configLocal.webcamMirrored = anterior.webcamMirrored === true;
+            configLocal.webcamDeviceId = anterior.webcamDeviceId || '';
+        } catch (e) { cameraSettings = {}; }
 
         console.log("📦 ConfigLocal completo:", JSON.stringify(configLocal, null, 2));
         
@@ -508,7 +552,9 @@ if (sessionStorage.getItem('logado') !== 'true') {
             musicaUrl: configLocal.musicaUrl || "",
             musicaTrim: String(trimMusica),     // SÓ trim da música
             tempo: String(tempoVal),             // Tempo de gravação
-            efeitosVideo: efeitosVideo           // NOVO: efeitos separados
+            efeitosVideo: efeitosVideo,          // NOVO: efeitos separados
+            cameraSource: configLocal.cameraSource,
+            cameraFraming: configLocal.cameraFraming
         };
 
         console.log("📤 Payload enviado ao Worker:", JSON.stringify(payloadWorker, null, 2));
@@ -524,6 +570,11 @@ if (sessionStorage.getItem('logado') !== 'true') {
             console.log("📥 Resposta do Worker:", responseData);
             
             if(res.ok) { 
+                cameraSettings[idEventoValido] = {
+                    cameraSource: configLocal.cameraSource, cameraFraming: configLocal.cameraFraming,
+                    webcamMirrored: configLocal.webcamMirrored === true, webcamDeviceId: configLocal.webcamDeviceId || ''
+                };
+                localStorage.setItem('photomovie_camera_settings', JSON.stringify(cameraSettings));
                 localStorage.removeItem('evento_para_editar');
                 console.log("🎉 Evento salvo com sucesso!");
                 alert("Evento salvo com sucesso!"); 

@@ -1362,6 +1362,17 @@ body.pg-cam * { -webkit-touch-callout: none; -webkit-user-select: none; user-sel
   display: none;
 }
 
+/* Prévia da webcam no mesmo recorte vertical usado na gravação. */
+.pg-cam #app.portrait-mode #preview,
+.pg-cam #app.portrait-mode #moldura-overlay {
+  inset: 50% auto auto 50%;
+  translate: -50% -50%;
+  width: min(100vw, 56.25vh);
+  height: min(100vh, 177.7778vw);
+  width: min(100vw, 56.25dvh);
+  height: min(100dvh, 177.7778vw);
+}
+
 /* Contagem regressiva / tempo */
 .pg-cam #timer-display {
   position: absolute;
@@ -1475,6 +1486,53 @@ body.pg-cam * { -webkit-touch-callout: none; -webkit-user-select: none; user-sel
   justify-content: space-around;
   align-items: center;
   padding: 0 20px;
+}
+
+/* Seletor de câmera: celular ou webcam */
+.pg-cam .camera-source-panel {
+  position: absolute;
+  z-index: 20;
+  left: 50%;
+  bottom: calc(126px + env(safe-area-inset-bottom));
+  width: min(88vw, 340px);
+  padding: 8px;
+  transform: translateX(-50%);
+  color: #fff;
+  background: rgba(10, 5, 15, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 16px;
+  -webkit-backdrop-filter: blur(14px);
+          backdrop-filter: blur(14px);
+}
+.pg-cam .camera-source-panel[hidden] { display: none; }
+.pg-cam .webcam-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 7px 3px 2px;
+  font: 600 11px var(--ui);
+  color: rgba(255, 255, 255, 0.72);
+}
+.pg-cam .webcam-picker[hidden] { display: none; }
+.pg-cam .webcam-picker select {
+  width: 100%;
+  min-height: 38px;
+  padding: 0 10px;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 9px;
+  font: 600 12px var(--ui);
+}
+.pg-cam .webcam-picker select option { color: #17121d; }
+.pg-cam .camera-source-status {
+  overflow: hidden;
+  padding: 5px 3px 0;
+  color: rgba(255, 255, 255, 0.62);
+  font: 500 10px var(--ui);
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* Obturador: anel branco + miolo roxo */

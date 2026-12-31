@@ -176,7 +176,18 @@ async function acaoLista(e) {
   const ev = EVENTOS[+li.dataset.i], a = ativo();
   if (b.dataset.a === 'ativar') {
     if (a && a.id === ev.id) { localStorage.removeItem('config_atual'); alert('Evento desativado'); }
-    else { localStorage.setItem('config_atual', JSON.stringify({ id: ev.id, nome: ev.nome, tempo: ev.tempo || '10', molduraUrl: ev.molduraUrl || '', musicaUrl: ev.musicaUrl || '' })); alert('Evento ativado'); }
+    else {
+      let cameraPrefs = {};
+      try { cameraPrefs = (JSON.parse(localStorage.getItem('photomovie_camera_settings') || '{}'))[ev.id] || {}; } catch (err) {}
+      localStorage.setItem('config_atual', JSON.stringify({
+        id: ev.id, nome: ev.nome, tempo: ev.tempo || '10', molduraUrl: ev.molduraUrl || '', musicaUrl: ev.musicaUrl || '',
+        cameraSource: cameraPrefs.cameraSource || ev.cameraSource || 'phone',
+        cameraFraming: cameraPrefs.cameraFraming || ev.cameraFraming || 'original',
+        webcamMirrored: cameraPrefs.webcamMirrored === true,
+        webcamDeviceId: cameraPrefs.webcamDeviceId || ''
+      }));
+      alert('Evento ativado');
+    }
     desenhar();
   }
   if (b.dataset.a === 'editar') { localStorage.setItem('evento_para_editar', JSON.stringify(ev)); location.href = 'config_evento.html?id=' + encodeURIComponent(ev.id); }
