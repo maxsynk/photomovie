@@ -2,11 +2,12 @@
    Para forçar todo mundo a baixar uma versão nova, troque o número em VERSAO. */
 
 // ▼▼▼ [INÍCIO] CONFIGURAÇÃO ▼▼▼
-const VERSAO = 'pm-v11.1.6';
+const VERSAO = 'pm-v11.1.7';
 const ARQUIVOS = [
   './', 'index.html', 'config_evento.html', 'galeria_admin.html', 'camera.html', 'galeria.html', 'download.html',
   'app.css', 'pwa.js', 'manifest.json',
-  'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png'
+  'icons/photo-movie-brand-v2.png', 'icons/photo-movie-180-v2.png', 'icons/photo-movie-192-v2.png',
+  'icons/photo-movie-512-v2.png', 'icons/photo-movie-maskable-512-v2.png'
 ];
 const EXTERNOS = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdnjs.cloudflare.com'];
 // ▲▲▲ [FIM] CONFIGURAÇÃO ▲▲▲
