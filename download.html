@@ -6,9 +6,9 @@
     <title>DOWNLOAD - Photo Movie</title>
     
 <meta name="theme-color" content="#000000">
-<!-- link do manifest removido de propósito: esta página é do cliente, não do app do operador -->
-<link rel="icon" href="icons/icon-192.png">
-<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -47,9 +47,7 @@
 
         // Se o ID existir na URL
         if (videoId && videoId !== "null") {
-            // ▼▼▼ [INÍCIO] CORRIGIDO: o id agora é codificado (caminho com / e espaços) ▼▼▼
-            const videoSrc = `${WORKER_URL}/stream?id=${encodeURIComponent(videoId)}`;
-            // ▲▲▲ [FIM] CORRIGIDO ▲▲▲
+            const videoSrc = `${WORKER_URL}/stream?id=${videoId}`;
             
             numLabel.innerText = numero ? `VÍDEO #${numero}` : `VÍDEO 360°`;
             player.src = videoSrc;
